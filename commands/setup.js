@@ -7,6 +7,8 @@ const { card, COLORS } = require('../lib/ui');
 const { run } = require('../lib/db');
 const config = require('../services/config');
 const levelRoles = require('../services/levelroles');
+const gatherPanel = require('../lib/gather-panel');
+const marketPanel = require('../lib/market-panel');
 
 const { SECTIONS, cfg } = config;
 const GUIDE = '**Nasıl kullanılır?**\n1️⃣ Aşağıdaki menüden bir kategori seç\n2️⃣ **✏️ Düzenle** ile sayıları/yazıları değiştir, 🟢🔴 düğmelerle sistemi aç/kapat\n3️⃣ Değişiklik **anında** geçerli olur, botu yeniden başlatmana gerek yok';
@@ -73,7 +75,9 @@ function sectionPage(i, key) {
     new ButtonBuilder().setCustomId('setup_home').setLabel('Ana Sayfa').setEmoji('🏠').setStyle(ButtonStyle.Secondary)];
   if (s.tools === 'level') extra.push(new ButtonBuilder().setCustomId('setup_lvl_add').setLabel('Rol Ödülü Ekle / Düzenle').setEmoji('➕').setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId('setup_lvl_del').setLabel('Rol Ödülü Sil').setEmoji('🗑️').setStyle(ButtonStyle.Secondary));
-  if (s.tools === 'gather') extra.push(new ButtonBuilder().setCustomId(`setup_gather_reset:${s.toolPrefix}`).setLabel('Oyuncu Verisini Sıfırla').setEmoji('👤').setStyle(ButtonStyle.Secondary));
+  if (s.key === 'market') extra.push(new ButtonBuilder().setCustomId('setup_mkpanel').setLabel('Market Panelini Bu Kanala Kur').setEmoji('📌').setStyle(ButtonStyle.Success));
+  if (s.tools === 'gather') extra.push(new ButtonBuilder().setCustomId(`setup_panel:${s.toolPrefix}`).setLabel('Paneli Bu Kanala Kur').setEmoji('📌').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId(`setup_gather_reset:${s.toolPrefix}`).setLabel('Oyuncu Verisini Sıfırla').setEmoji('👤').setStyle(ButtonStyle.Secondary));
   rows.push(new ActionRowBuilder().addComponents(...extra));
   return { embeds: [card(i, { title: `${s.emoji} ${s.label}`, color: COLORS.info, description: s.desc, fields, footer: 'Değişiklikler anında geçerli olur' })], components: rows };
 }
@@ -112,6 +116,22 @@ async function handleButton(i) {
   if (action === 'setup_lvl_add') return i.showModal(new ModalBuilder().setCustomId('setup_lvl_add_modal').setTitle('➕ Seviye Rol Ödülü')
     .addComponents(simpleInput('lvl', 'Seviye', 'Örn: 5, 10, 20, 30, 45, 60, 70 (veya başka bir seviye)'), simpleInput('role', 'Rol ID veya @rol', 'Rolün ID\'si (sağ tık → ID\'yi kopyala)')));
   if (action === 'setup_lvl_del') return i.showModal(new ModalBuilder().setCustomId('setup_lvl_del_modal').setTitle('🗑️ Seviye Rol Ödülü Sil').addComponents(simpleInput('lvl', 'Silinecek seviye', 'Örn: 30')));
+  if (action === 'setup_mkpanel') {
+    try {
+      await i.channel.send(marketPanel.panelMessage());
+      return i.reply({ content: '📌 Market paneli bu kanala kuruldu. Fiyatlar ürün sayfalarında anlık okunur, panelin yenilenmesine gerek yok.', ephemeral: true });
+    } catch (e) {
+      return i.reply({ content: '⚠️ Panel kurulamadı. Botun bu kanalda **Mesaj Gönder** ve **Bağlantı Yerleştir** yetkisi olmalı.', ephemeral: true });
+    }
+  }
+  if (action === 'setup_panel') {
+    try {
+      await i.channel.send(gatherPanel.panelMessage(g, a));
+      return i.reply({ content: `📌 ${a === 'mining' ? 'Madencilik' : 'Odunculuk'} paneli bu kanala kuruldu. Fiyatları /setup'tan değiştirirsen panel bir sonraki tıklamada kendini günceller.`, ephemeral: true });
+    } catch (e) {
+      return i.reply({ content: '⚠️ Panel kurulamadı. Botun bu kanalda **Mesaj Gönder** ve **Bağlantı Yerleştir** yetkisi olmalı.', ephemeral: true });
+    }
+  }
   if (action === 'setup_gather_reset') return i.showModal(new ModalBuilder().setCustomId(`setup_gather_modal:${a}`).setTitle(`👤 ${a === 'mining' ? 'Madencilik' : 'Odunculuk'} verisini sıfırla`)
     .addComponents(simpleInput('user', 'Oyuncu ID', 'Sıfırlanacak oyuncunun kullanıcı ID\'si')));
 }

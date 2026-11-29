@@ -1,8 +1,8 @@
 // events/interactionCreate.js — slash komutları, butonlar ve seçim menüleri
 const { logError } = require('../lib/logger-client');
 const ui = require('../lib/ui');
-const madenciCmd = require('../commands/madenci');
-const oduncuCmd = require('../commands/oduncu');
+const gatherPanel = require('../lib/gather-panel');
+const marketPanel = require('../lib/market-panel');
 const evlenCmd = require('../commands/evlen');
 const petCmd = require('../commands/pet');
 const gelistirCmd = require('../commands/gelistir');
@@ -18,6 +18,9 @@ module.exports = {
     try {
       ui.patch(interaction);
 
+      // Ortak MARKET paneli: menü ve butonlar (herkes kullanır, işlem basan kişiye uygulanır)
+      if (marketPanel.isMarketId(interaction.customId)) return await marketPanel.handle(interaction);
+
       // Merkezi yönetim paneli (/setup): menü, düğme ve formlar
       if (interaction.customId && interaction.customId.startsWith('setup_')) {
         if (interaction.isStringSelectMenu()) return await setupCmd.handleSelect(interaction);
@@ -32,9 +35,9 @@ module.exports = {
       }
 
       if (interaction.isButton()) {
+        // Madencilik / Odunculuk ORTAK paneli (herkes basar, işlem basan kişiye uygulanır)
+        if (gatherPanel.isPanelId(interaction.customId)) return await gatherPanel.handleButton(interaction);
         const [action, guildId, ownerId, extra] = interaction.customId.split(':');
-        if (action.startsWith('mine_')) return interaction.user.id !== ownerId ? notYours(interaction) : madenciCmd.handleButton(interaction, action, guildId, ownerId);
-        if (action.startsWith('wood_')) return interaction.user.id !== ownerId ? notYours(interaction) : oduncuCmd.handleButton(interaction, action, guildId, ownerId);
         if (action === 'marry_accept') return evlenCmd.handleAccept(interaction, guildId, ownerId, extra);
         if (action === 'marry_reject') return evlenCmd.handleReject(interaction, ownerId, extra);
         if (action === 'gelistir_pet') return interaction.user.id !== ownerId ? notYours(interaction) : gelistirCmd.handlePetUpgrade(interaction, guildId, ownerId);
