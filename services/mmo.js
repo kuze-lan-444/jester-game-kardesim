@@ -91,6 +91,41 @@ const routes = {
     });
   },
 
+  // Gelişmiş malzeme / yumurta / sandık ÜRETİMİ (tarifler mmo-constants.js içinde)
+  'POST /materials/craft': ({ body }) => {
+    need(body, 'guildId', 'userId', 'matKey');
+    const def = C.ADVANCED_CRAFT_MATERIALS.find(m => m.key === body.matKey);
+    if (!def) throw new ApiError('unknown_material');
+    const { guildId: g, userId: u } = body;
+    return tx(() => {
+      if (!spendMats(g, u, def.craft)) throw new ApiError('insufficient_materials', { required: def.craft });
+      addMat(g, u, def.key, 1);
+      return { ok: true, material: def };
+    });
+  },
+  'POST /eggs/craft': ({ body }) => {
+    need(body, 'guildId', 'userId', 'eggType');
+    const egg = C.PET_EGG_TYPES.find(e => e.key === body.eggType), recipe = C.CRAFT_EGG_RECIPES[body.eggType];
+    if (!egg || !recipe) throw new ApiError('unknown_egg');
+    const { guildId: g, userId: u } = body;
+    return tx(() => {
+      if (!spendMats(g, u, recipe)) throw new ApiError('insufficient_materials', { required: recipe });
+      addEgg(g, u, egg.key);
+      return { ok: true, egg };
+    });
+  },
+  'POST /chests/craft': ({ body }) => {
+    need(body, 'guildId', 'userId', 'chestType');
+    const chest = C.MMORPG_CHESTS.find(c => c.key === body.chestType), recipe = C.CRAFT_SANDIK_RECIPES[body.chestType];
+    if (!chest || !recipe) throw new ApiError('unknown_chest');
+    const { guildId: g, userId: u } = body;
+    return tx(() => {
+      if (!spendMats(g, u, recipe)) throw new ApiError('insufficient_materials', { required: recipe });
+      addChest(g, u, chest.key);
+      return { ok: true, chest };
+    });
+  },
+
   // Yumurta
   'GET /eggs': ({ query }) => {
     need(query, 'guildId', 'userId');

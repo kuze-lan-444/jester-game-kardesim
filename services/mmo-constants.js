@@ -116,8 +116,11 @@ const WEAPON_TYPES = [
   { key: 'asa',    name: 'Asa',         emoji: '🪄', stat: 'magic'    },
   { key: 'hancer', name: 'Çift Hançer', emoji: '🗡️', stat: 'speed'    },
   { key: 'tirpan', name: 'Tırpan',      emoji: '🪃', stat: 'attack'   },
+  { key: 'mizrak', name: 'Mızrak',      emoji: '🔱', stat: 'speed'    },
+  { key: 'balta',  name: 'Savaş Baltası', emoji: '🪓', stat: 'attack'  },
+  { key: 'topuz',  name: 'Topuz',       emoji: '🔨', stat: 'defense'  },
 ];
-const WEAPON_SPEED_BASE = { yay: 2.0, hancer: 1.6, asa: 1.3, kilic: 1.0, tirpan: 0.8 };
+const WEAPON_SPEED_BASE = { yay: 2.0, hancer: 1.6, mizrak: 1.4, asa: 1.3, kilic: 1.0, balta: 0.9, tirpan: 0.8, topuz: 0.7 };
 const GEAR_GRADE_MULTIPLIER = { E: 1.0, C: 1.3, B: 1.7, A: 2.3, S: 3.2, SSS: 3.2 };
 const TIER_SPEED_MULT = { deri: 1.0, demir: 1.1, altin: 1.2, kristal: 1.35, ejder: 1.5, godslayer: 1.65 };
 const GEAR_ENHANCEMENT_BONUS_PER_LV = 0.10;
