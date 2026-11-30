@@ -24,6 +24,8 @@ const gatherSettings = (p, name, workers) => [
   I(`${p}.xp_pct`, 'XP kazancı', 100, 1, 1000, 'Kazanılan XP çarpanı (100 = normal)', '%'),
   I(`${p}.food_pct`, 'Yemek fiyatları', 100, 1, 1000, 'Yemek fiyatı çarpanı (100 = normal)', '%'),
   I(`${p}.fill_cost`, 'Doldurma ücreti', 40, 0, 100000, 'Eksik her enerji için ödenen coin', 'coin'),
+  I(`${p}.role_level`, 'Rol verilecek seviye', 0, 0, 1000, `${name} seviyesi bu değere ulaşınca oyuncuya rol verilir (0 = kapalı)`),
+  T(`${p}.role_id`, 'Verilecek rol ID', '', 25, `Yukarıdaki seviyeye ulaşanlara verilecek rolün ID'si (rol ID'si: sağ tık → ID'yi kopyala)`, { optional: true }),
 ];
 
 const SECTIONS = [
@@ -185,7 +187,8 @@ function validate(key, input) {
     if (!s && !def.optional) return { ok: false, error: `**${def.label}** boş olamaz.` };
     if (s.length > def.maxLen) return { ok: false, error: `**${def.label}** en fazla ${def.maxLen} karakter olabilir.` };
     if (key === 'level.channel' && s && !/^\d{15,22}$/.test(s.replace(/[<>#]/g, ''))) return { ok: false, error: '**Bildirim kanalı** bir kanal ID\'si olmalı (sadece rakamlar).' };
-    return { ok: true, value: key === 'level.channel' ? s.replace(/[<>#]/g, '') : s };
+    if (/\.role_id$/.test(key) && s && !/^\d{15,22}$/.test(s.replace(/[<>@&]/g, ''))) return { ok: false, error: '**Verilecek rol ID** sadece rakamlardan oluşan rol ID\'si olmalı.' };
+    return { ok: true, value: key === 'level.channel' ? s.replace(/[<>#]/g, '') : /\.role_id$/.test(key) ? s.replace(/[<>@&]/g, '') : s };
   }
   const n = Number(s.replace(',', '.').replace(/\s/g, ''));
   if (!s || !Number.isFinite(n)) return { ok: false, error: `**${def.label}** bir sayı olmalı.` };
