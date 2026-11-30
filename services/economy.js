@@ -84,6 +84,23 @@ const routes = {
     return { ok: true, balance };
   },
 
+  // Yönetici coin alma: önce cüzdandan, yetmezse BANKADAN da çeker (all:true ise cüzdan + banka tamamını alır)
+  'POST /admin/take-coin': ({ body }) => {
+    need(body, 'guildId', 'userId');
+    const g = body.guildId, u = body.userId;
+    return tx(() => {
+      const cur = ensureEco(g, u);
+      const wallet = Number(cur.balance), bank = Number(cur.bank);
+      const amount = body.all ? wallet + bank : toInt(body.amount);
+      if (amount <= 0) throw new ApiError('invalid_amount');
+      if (wallet + bank < amount) throw new ApiError('insufficient_funds', { balance: wallet, bank });
+      const fromWallet = Math.min(wallet, amount), fromBank = amount - fromWallet;
+      run('UPDATE economy SET balance=balance-?, bank=bank-? WHERE guild_id=? AND user_id=?', fromWallet, fromBank, g, u);
+      run('INSERT INTO transactions (guild_id,user_id,amount,reason,source_service,balance_after) VALUES (?,?,?,?,?,?)', g, u, -amount, body.reason || 'admin_take', body.sourceService || 'admin', wallet - fromWallet);
+      return { ok: true, taken: amount, fromWallet, fromBank, balance: wallet - fromWallet, bank: bank - fromBank };
+    });
+  },
+
   'POST /transfer': ({ body }) => {
     need(body, 'guildId', 'fromUserId', 'toUserId', 'amount');
     const amount = toInt(body.amount);

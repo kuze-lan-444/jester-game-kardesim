@@ -180,4 +180,4 @@ function mount(prefix, g, act) {
 }
 const routes = { ...mount('/mining', mining, 'dig'), ...mount('/woodcutting', wood, 'chop') };
 
-module.exports = { routes, FOODS };
+module.exports = { routes, FOODS, RANKS };
