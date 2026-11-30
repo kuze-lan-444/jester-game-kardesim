@@ -189,6 +189,11 @@ const routes = {
          ON CONFLICT (guild_id,role_id) DO UPDATE SET price=excluded.price`, body.guildId, body.roleId, toInt(body.price ?? cfg(body.guildId, 'market.color_price')));
     return { ok: true };
   },
+  'POST /market/color-roles/remove': ({ body }) => {
+    need(body, 'guildId', 'roleId');
+    run('DELETE FROM color_roles WHERE guild_id=? AND role_id=?', body.guildId, body.roleId);
+    return { ok: true };
+  },
   'POST /market/color-roles/buy': ({ body }) => {
     need(body, 'guildId', 'userId', 'roleId');
     const r = get('SELECT price FROM color_roles WHERE guild_id=? AND role_id=?', body.guildId, body.roleId);

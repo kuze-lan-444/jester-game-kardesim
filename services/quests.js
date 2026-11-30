@@ -13,9 +13,16 @@ const QUESTS = [
 ];
 
 function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+// Sistemi hiç açmamış (madencilik/odunculuk kaydı olmayan) oyuncuya o sistemin görevi verilmez.
+// Kayıt, oyuncu paneli ilk kez kullanınca oluşur; kanalı göremeyen kişi kayıt oluşturamaz.
+const REQUIRES = {
+  madencilik: (g, u) => !!get('SELECT 1 AS x FROM mining_data WHERE guild_id=? AND user_id=?', g, u),
+  odunculuk: (g, u) => !!get('SELECT 1 AS x FROM woodcutting_data WHERE guild_id=? AND user_id=?', g, u),
+};
+const available = (g, u) => QUESTS.filter(q => !REQUIRES[q.key] || REQUIRES[q.key](g, u));
 function todaysQuests(g, u, d = today()) {
   const seed = hash(`${g}:${u}:${d}`);
-  return [...QUESTS].sort((a, b) => hash(a.key + seed) - hash(b.key + seed)).slice(0, 3);
+  return [...available(g, u)].sort((a, b) => hash(a.key + seed) - hash(b.key + seed)).slice(0, 3);
 }
 function rows(g, u, d = today()) {
   return all('SELECT quest_key, progress, claimed FROM daily_quests WHERE guild_id=? AND user_id=? AND quest_date=?', g, u, d);
