@@ -55,6 +55,7 @@ function levelRolesField(g) {
 function valueText(def, g) {
   const v = cfg(g, def.key);
   if (def.key === 'level.channel') return v ? `<#${v}>` : '*mesajın atıldığı kanal*';
+  if (/\.role_id$/.test(def.key)) return v ? `<@&${v}>` : '*tanımlı değil*';
   if (def.type === 'text') return v ? '`' + String(v).replace(/`/g, "'").slice(0, 200) + '`' : '*(boş)*';
   return `**${config.format(def, v)}**`;
 }

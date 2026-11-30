@@ -18,9 +18,10 @@ module.exports = {
     .addSubcommand(s => s.setName('ver').setDescription('[Admin] Kullanıcıya coin ver')
       .addUserOption(o => o.setName('hedef').setDescription('Hedef').setRequired(true))
       .addIntegerOption(o => o.setName('miktar').setDescription('Miktar').setRequired(true).setMinValue(1)))
-    .addSubcommand(s => s.setName('al').setDescription('[Admin] Kullanıcıdan coin al')
+    .addSubcommand(s => s.setName('al').setDescription('[Admin] Kullanıcıdan coin al (cüzdan yetmezse bankadan da çeker)')
       .addUserOption(o => o.setName('hedef').setDescription('Hedef').setRequired(true))
-      .addIntegerOption(o => o.setName('miktar').setDescription('Miktar').setRequired(true).setMinValue(1))),
+      .addIntegerOption(o => o.setName('miktar').setDescription('Miktar').setRequired(false).setMinValue(1))
+      .addBooleanOption(o => o.setName('hepsi').setDescription('Cüzdan + bankadaki tüm coini al').setRequired(false))),
 
   execute: safeExecute('economy/ekonomi', async (interaction) => {
     const sub = interaction.options.getSubcommand();
@@ -54,8 +55,18 @@ module.exports = {
         }
         const target = interaction.options.getUser('hedef');
         const amount = interaction.options.getInteger('miktar');
+        if (sub === 'al') {
+          // Yönetici alma: önce cüzdandan, yetmezse BANKADAN da çeker
+          const all = !!interaction.options.getBoolean('hepsi');
+          if (!all && !amount) return interaction.editReply({ content: '⚠️ Bir **miktar** yaz ya da **hepsi** seçeneğini aç.' });
+          const r = await economy.post('/admin/take-coin', {
+            guildId: interaction.guildId, userId: target.id, amount, all, reason: 'admin_adjust', sourceService: 'gateway-service',
+          });
+          const nf = (n) => Number(n).toLocaleString('tr-TR');
+          return interaction.editReply({ content: `✅ ${target} kullanıcısından **${nf(r.taken)}** coin alındı (cüzdandan ${nf(r.fromWallet)}, bankadan ${nf(r.fromBank)}).\nKalan: cüzdan **${nf(r.balance)}** | banka **${nf(r.bank)}**` });
+        }
         const result = await economy.post('/add-coin', {
-          guildId: interaction.guildId, userId: target.id, amount: sub === 'ver' ? amount : -amount, reason: 'admin_adjust', sourceService: 'gateway-service',
+          guildId: interaction.guildId, userId: target.id, amount, reason: 'admin_adjust', sourceService: 'gateway-service',
         });
         return interaction.editReply({ content: `✅ ${target} kullanıcısının bakiyesi ${sub === 'ver' ? '+' : '-'}${amount} olarak güncellendi. Yeni bakiye: ${result.balance.toLocaleString('tr-TR')}` });
       }
