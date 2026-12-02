@@ -10,6 +10,7 @@ const levelRoles = require('../services/levelroles');
 const gatherPanel = require('../lib/gather-panel');
 const marketPanel = require('../lib/market-panel');
 const craftPanel = require('../lib/craft-panel');
+const eventPanel = require('../lib/event-panel');
 
 const { SECTIONS, cfg } = config;
 const GUIDE = '**Nasıl kullanılır?**\n1️⃣ Aşağıdaki menüden bir kategori seç\n2️⃣ **✏️ Düzenle** ile sayıları/yazıları değiştir, 🟢🔴 düğmelerle sistemi aç/kapat\n3️⃣ Değişiklik **anında** geçerli olur, botu yeniden başlatmana gerek yok';
@@ -55,7 +56,7 @@ function levelRolesField(g) {
 function valueText(def, g) {
   const v = cfg(g, def.key);
   if (def.key === 'level.channel') return v ? `<#${v}>` : '*mesajın atıldığı kanal*';
-  if (/\.role_id$/.test(def.key)) return v ? `<@&${v}>` : '*tanımlı değil*';
+  if (/(\.role_id$|^event\.d\d_role)/.test(def.key)) return v ? `<@&${v}>` : '*tanımlı değil*';
   if (def.type === 'text') return v ? '`' + String(v).replace(/`/g, "'").slice(0, 200) + '`' : '*(boş)*';
   return `**${config.format(def, v)}**`;
 }
@@ -77,6 +78,7 @@ function sectionPage(i, key) {
     new ButtonBuilder().setCustomId('setup_home').setLabel('Ana Sayfa').setEmoji('🏠').setStyle(ButtonStyle.Secondary)];
   if (s.tools === 'level') extra.push(new ButtonBuilder().setCustomId('setup_lvl_add').setLabel('Rol Ödülü Ekle / Düzenle').setEmoji('➕').setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId('setup_lvl_del').setLabel('Rol Ödülü Sil').setEmoji('🗑️').setStyle(ButtonStyle.Secondary));
+  if (s.key === 'event') extra.push(new ButtonBuilder().setCustomId('setup_evpanel').setLabel('Takvim Panelini Kur').setEmoji('📌').setStyle(ButtonStyle.Success));
   if (s.key === 'market') extra.push(new ButtonBuilder().setCustomId('setup_mkpanel').setLabel('Market Panelini Kur').setEmoji('📌').setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId('setup_cfpanel').setLabel('Craft Panelini Kur').setEmoji('⚒️').setStyle(ButtonStyle.Success));
   if (s.tools === 'gather') extra.push(new ButtonBuilder().setCustomId(`setup_panel:${s.toolPrefix}`).setLabel('Paneli Bu Kanala Kur').setEmoji('📌').setStyle(ButtonStyle.Success),
@@ -123,6 +125,15 @@ async function handleButton(i) {
     try {
       await i.channel.send(marketPanel.panelMessage());
       return i.reply({ content: '📌 Market paneli bu kanala kuruldu. Fiyatlar ürün sayfalarında anlık okunur, panelin yenilenmesine gerek yok.', ephemeral: true });
+    } catch (e) {
+      return i.reply({ content: '⚠️ Panel kurulamadı. Botun bu kanalda **Mesaj Gönder** ve **Bağlantı Yerleştir** yetkisi olmalı.', ephemeral: true });
+    }
+  }
+  if (action === 'setup_evpanel') {
+    try {
+      await eventPanel.postPanel(i.channel, g);
+      eventPanel.ensureTicker(i.client);
+      return i.reply({ content: '❄️ Kış takvimi paneli bu kanala kuruldu. Panel gün değiştikçe kendini günceller. Etkinliği **Kış takvimi açık** düğmesiyle açmayı unutma.', ephemeral: true });
     } catch (e) {
       return i.reply({ content: '⚠️ Panel kurulamadı. Botun bu kanalda **Mesaj Gönder** ve **Bağlantı Yerleştir** yetkisi olmalı.', ephemeral: true });
     }

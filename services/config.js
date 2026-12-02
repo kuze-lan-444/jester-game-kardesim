@@ -4,6 +4,7 @@
 // server_settings tablosunda saklanır ve /setup paneli üzerinden değiştirilir. Kod içinde sayı değiştirmek gerekmez.
 const { get, all, run, ensureGuild, ApiError } = require('../lib/db');
 
+const ROLE_KEY = /(\.role_id$|^event\.d\d_role)/;
 const I = (key, label, def, min, max, desc, unit = '') => ({ key, label, type: 'int', def, min, max, desc, unit });
 const F = (key, label, def, min, max, desc, unit = '') => ({ key, label, type: 'float', def, min, max, desc, unit });
 const B = (key, label, def = true, desc = '') => ({ key, label, type: 'bool', def, desc });
@@ -147,6 +148,23 @@ const SECTIONS = [
     T('level.channel', 'Bildirim kanalı ID', '', 25, 'Boşsa mesajın atıldığı kanala gönderilir', { optional: true }),
     T('level.message', 'Bildirim mesajı', '🎉 {mention} **Seviye {level}** oldu!', 300, 'Seviye atlama mesajı şablonu', { multiline: true }),
   ] },
+  { key: 'event', emoji: '❄️', label: 'Kış Takvimi', desc: '7 günlük kış etkinliği. Her gün 00:00 (TSİ) yeni bir fırsat açılır. **Rol ID** alanlarına rolün ID\'sini yaz (sağ tık → ID\'yi kopyala), botun rolü bu rollerin üstünde olmalı. Paneli kurmak için aşağıdaki **📌 Takvim Panelini Kur** butonunu kullan.', settings: [
+    B('event.enabled', 'Kış takvimi açık', false, 'Etkinliği aç/kapat'),
+    B('event.late_claim', 'Kaçırılan günler alınabilsin', false, 'Kapalıysa her fırsat sadece o gün alınır'),
+    T('event.start', 'Başlangıç tarihi (YYYY-AA-GG)', '2026-12-05', 10, '1. gün bu tarihte 00:00 (TSİ) açılır, örn: 2026-12-05'),
+    T('event.d1_role_blue', '1. gün · Buz Mavisi rol ID', '', 25, 'Ücretsiz verilecek renk rolü', { optional: true }),
+    T('event.d1_role_white', '1. gün · Kar Beyazı rol ID', '', 25, 'Ücretsiz verilecek renk rolü', { optional: true }),
+    I('event.d2_discount', '2. gün · Elmas sandık indirimi', 50, 0, 100, 'Altın sandık ücretsiz, elmas sandık indirimli', '%'),
+    I('event.d3_price', '3. gün · Foto izni fiyatı', 6000, 0, 10000000, 'Fotoğraf/GIF izni rolünün fiyatı', 'coin'),
+    T('event.d3_role', '3. gün · Foto izni rol ID', '', 25, 'Satın alana verilecek rol', { optional: true }),
+    I('event.d4_discount', '4. gün · Ekstra kalkan indirimi', 50, 0, 100, 'İlk kalkan ücretsiz, sonrakiler marketten indirimli', '%'),
+    I('event.d5_chest_price', '5. gün · Ekstra sandık fiyatı', 1500, 0, 10000000, 'İlk Kış Sandığı ücretsiz, fazlası bu fiyattan', 'coin'),
+    I('event.d5_pet1_price', '5. gün · Kar Tilkisi fiyatı', 12000, 0, 10000000, '+%15 XP veren etkinlik peti', 'coin'),
+    I('event.d5_pet2_price', '5. gün · Buz Ejderi fiyatı', 25000, 0, 10000000, '+%15 coin veren etkinlik peti', 'coin'),
+    I('event.d6_coin', '6. gün · Altın yağmuru coin', 10000, 0, 100000000, 'Ücretsiz verilecek coin (yanında 1 Kaos Özü)', 'coin'),
+    I('event.d7_min_days', '7. gün · Efsane için gereken gün', 5, 0, 6, 'Kış Efsanesi rolü için ilk 6 günden kaçında fırsat alınmış olmalı (0 = herkes)', 'gün'),
+    T('event.d7_role', '7. gün · Kış Efsanesi rol ID', '', 25, 'Final günü verilecek rol', { optional: true }),
+  ] },
 ];
 
 const DEFS = {};
@@ -187,8 +205,9 @@ function validate(key, input) {
     if (!s && !def.optional) return { ok: false, error: `**${def.label}** boş olamaz.` };
     if (s.length > def.maxLen) return { ok: false, error: `**${def.label}** en fazla ${def.maxLen} karakter olabilir.` };
     if (key === 'level.channel' && s && !/^\d{15,22}$/.test(s.replace(/[<>#]/g, ''))) return { ok: false, error: '**Bildirim kanalı** bir kanal ID\'si olmalı (sadece rakamlar).' };
-    if (/\.role_id$/.test(key) && s && !/^\d{15,22}$/.test(s.replace(/[<>@&]/g, ''))) return { ok: false, error: '**Verilecek rol ID** sadece rakamlardan oluşan rol ID\'si olmalı.' };
-    return { ok: true, value: key === 'level.channel' ? s.replace(/[<>#]/g, '') : /\.role_id$/.test(key) ? s.replace(/[<>@&]/g, '') : s };
+    if (ROLE_KEY.test(key) && s && !/^\d{15,22}$/.test(s.replace(/[<>@&]/g, ''))) return { ok: false, error: `**${def.label}** sadece rakamlardan oluşan rol ID'si olmalı.` };
+    if (key === 'event.start' && !(/^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(`${s}T00:00:00+03:00`)))) return { ok: false, error: '**Başlangıç tarihi** YYYY-AA-GG biçiminde olmalı (örn: 2026-12-05).' };
+    return { ok: true, value: key === 'level.channel' ? s.replace(/[<>#]/g, '') : ROLE_KEY.test(key) ? s.replace(/[<>@&]/g, '') : s };
   }
   const n = Number(s.replace(',', '.').replace(/\s/g, ''));
   if (!s || !Number.isFinite(n)) return { ok: false, error: `**${def.label}** bir sayı olmalı.` };

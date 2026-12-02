@@ -5,6 +5,9 @@ const PETS = [
   { key: 'kedi',   name: 'Kedi',   emoji: '🐱', price: 4500, bonusType: 'xp',    bonusBase: 10 },
   { key: 'kopek',  name: 'Köpek',  emoji: '🐶', price: 4500, bonusType: 'coin',  bonusBase: 10 },
   { key: 'baykus', name: 'Baykuş', emoji: '🦉', price: 6300, bonusType: 'daily', bonusBase: 10 },
+  // ❄️ Kış etkinliğine özel (markette satılmaz, sadece /takvim üzerinden alınır)
+  { key: 'kar_tilkisi', name: 'Kar Tilkisi', emoji: '🦊', price: 12000, bonusType: 'xp',   bonusBase: 15, event: true },
+  { key: 'buz_ejderi',  name: 'Buz Ejderi',  emoji: '🐲', price: 25000, bonusType: 'coin', bonusBase: 15, event: true },
 ];
 const PET_UPGRADE_COSTS = [0, 2000, 2500, 3000, 3500]; // Lv1→Lv2=2000, …, Lv4→Lv5=3500
 const PET_MAX_LEVEL = 5;
