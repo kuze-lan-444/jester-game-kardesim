@@ -5,7 +5,6 @@ const gatherPanel = require('../lib/gather-panel');
 const marketPanel = require('../lib/market-panel');
 const craftPanel = require('../lib/craft-panel');
 const eventPanel = require('../lib/event-panel');
-const roleManager = require('../lib/role-manager');
 const evlenCmd = require('../commands/evlen');
 const petCmd = require('../commands/pet');
 const gelistirCmd = require('../commands/gelistir');
@@ -50,24 +49,6 @@ module.exports = {
         if (action === 'marry_reject') return evlenCmd.handleReject(interaction, ownerId, extra);
         if (action === 'gelistir_pet') return interaction.user.id !== ownerId ? notYours(interaction) : gelistirCmd.handlePetUpgrade(interaction, guildId, ownerId);
         if (action === 'gelistir_antika') return interaction.user.id !== ownerId ? notYours(interaction) : gelistirCmd.handleAntikaUpgrade(interaction, guildId, ownerId);
-        if (action === 'toggle_role') {
-            if (interaction.user.id !== ownerId) return notYours(interaction);
-            const newState = roleManager.toggleRole(guildId, ownerId, extra);
-
-            // Discord rolünü yönet
-            if (newState) {
-                await interaction.member.roles.add(extra).catch(() => {});
-                // Diğer renk rollerini çıkar (basit bir yaklaşım, tüm renk rollerinin ID'lerini bilmek gerekir)
-                // Daha iyisi, veritabanından diğer renk rollerini bulup çıkarmaktır.
-                const allColors = require('../lib/db').all('SELECT role_id FROM color_roles WHERE guild_id=?', guildId);
-                for (const r of allColors) {
-                    if (r.role_id !== extra) await interaction.member.roles.remove(r.role_id).catch(() => {});
-                }
-            } else {
-                await interaction.member.roles.remove(extra).catch(() => {});
-            }
-            return interaction.reply({ content: `Rol ${newState ? 'aktif' : 'pasif'} edildi.`, ephemeral: true });
-        }
         if (action.startsWith('bj_')) return interaction.user.id !== ownerId ? notYours(interaction) : undefined; // blackjack düğmelerini komutun kendi collector'ı işler
         if (action === 'gorev_topla') return interaction.user.id !== ownerId ? notYours(interaction) : gorevCmd.handleClaim(interaction, guildId, ownerId);
         return; // diğer butonlar (ör. /çal iptal) kendi komutlarındaki collector ile yönetilir
