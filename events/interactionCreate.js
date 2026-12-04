@@ -5,6 +5,7 @@ const gatherPanel = require('../lib/gather-panel');
 const marketPanel = require('../lib/market-panel');
 const craftPanel = require('../lib/craft-panel');
 const eventPanel = require('../lib/event-panel');
+const rolesPanel = require('../lib/roles-panel');
 const evlenCmd = require('../commands/evlen');
 const petCmd = require('../commands/pet');
 const gelistirCmd = require('../commands/gelistir');
@@ -23,6 +24,8 @@ module.exports = {
 
       // Ortak MARKET paneli: menü ve butonlar (herkes kullanır, işlem basan kişiye uygulanır)
       if (marketPanel.isMarketId(interaction.customId)) return await marketPanel.handle(interaction);
+      // 🎭 /rollerim: rolleri kapat/aç
+      if (rolesPanel.isRoleMsg(interaction.customId)) return await rolesPanel.handle(interaction);
       // ❄️ Kış Takvimi paneli
       if (eventPanel.isEventId(interaction.customId)) return await eventPanel.handle(interaction);
       // Ortak CRAFT (Demirci) paneli
